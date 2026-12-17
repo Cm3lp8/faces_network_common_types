@@ -617,7 +617,7 @@ dependencies = [
 [[package]]
 name = "faces_quic_client"
 version = "0.1.0"
-source = "git+https://github.com/Cm3lp8/faces-quic-client.git?rev=55c97e46cf05ff050c01352589cf03b138bb984b#55c97e46cf05ff050c01352589cf03b138bb984b"
+source = "git+https://github.com/Cm3lp8/faces-quic-client.git?rev=0cff8b79f39355ac9326f1c57fbad4b44ad61780#0cff8b79f39355ac9326f1c57fbad4b44ad61780"
 dependencies = [
  "crossbeam",
  "env_logger",
