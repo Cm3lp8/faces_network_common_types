@@ -617,7 +617,7 @@ dependencies = [
 [[package]]
 name = "faces_quic_client"
 version = "0.1.0"
-source = "git+https://github.com/Cm3lp8/faces-quic-client.git?rev=5225dd8000adbcda8991ea73f78c3999558ac45c#5225dd8000adbcda8991ea73f78c3999558ac45c"
+source = "git+https://github.com/Cm3lp8/faces-quic-client.git?rev=55c97e46cf05ff050c01352589cf03b138bb984b#55c97e46cf05ff050c01352589cf03b138bb984b"
 dependencies = [
  "crossbeam",
  "env_logger",
@@ -637,7 +637,7 @@ dependencies = [
 [[package]]
 name = "faces_quic_server"
 version = "0.1.0"
-source = "git+https://github.com/Cm3lp8/faces_http3_server.git?rev=d40af001d042cf3f64981e926e62c5aadc48ddfa#d40af001d042cf3f64981e926e62c5aadc48ddfa"
+source = "git+https://github.com/Cm3lp8/faces_http3_server.git?rev=38d246af9fe8236032b001dad5d462804646d84e#38d246af9fe8236032b001dad5d462804646d84e"
 dependencies = [
  "bincode",
  "crossbeam-channel",
