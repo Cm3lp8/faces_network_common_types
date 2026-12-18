@@ -51,18 +51,31 @@ impl FragmentTransform2DData {
 pub struct CompositionResourceData {
     id: [u8; 16],
     transform: FragmentTransform2DData,
+    #[serde(default, skip_serializing_if = "crate::playback::Muted::is_default")]
+    muted: crate::playback::Muted,
+}
+impl crate::playback::Placement for CompositionResourceData {
+    const CAN_DEFER: bool = true;
+    fn muted(&self) -> bool {
+        self.muted.0
+    }
+    fn set_muted(&mut self, value: bool) {
+        self.muted.0 = value;
+    }
 }
 impl CompositionResourceData {
     pub fn new(id: Uuid, pos_world_coord: [f32; 2], width: f32, height: f32) -> Self {
         Self {
             id: id.into_bytes(),
             transform: FragmentTransform2DData::from_pos_size(pos_world_coord, width, height),
+            muted: Default::default(),
         }
     }
     pub fn new_with_transform(id: Uuid, transform: FragmentTransform2DData) -> Self {
         Self {
             id: id.into_bytes(),
             transform,
+            muted: Default::default(),
         }
     }
     pub fn id(&self) -> Uuid {
@@ -83,12 +96,19 @@ impl CompositionResourceData {
     pub fn pos_screen_coord(&self) -> [f32; 2] {
         self.pos_world_coord()
     }
+    pub fn audio_muted(&self) -> bool {
+        self.muted.0
+    }
+    pub fn with_audio_muted(mut self, value: bool) -> Self {
+        self.muted.0 = value;
+        self
+    }
 }
 #[derive(Debug, Clone, Serialize, Deserialize, Decode, Encode)]
 pub struct CompositionData {
     id: [u8; 16],
     author_id: [u8; 16],
-    resource_collection: Vec<CompositionResourceData>,
+    resource_collection: crate::playback::Placements<CompositionResourceData>,
     width: f32,
     height: f32,
     min_x: f32,
@@ -119,7 +139,7 @@ impl CompositionData {
         Self {
             id: id.into_bytes(),
             author_id: author_id.into_bytes(),
-            resource_collection,
+            resource_collection: resource_collection.into(),
             width,
             height,
             min_x,
@@ -136,7 +156,15 @@ impl CompositionData {
         Uuid::from_bytes(self.author_id)
     }
     pub fn resources_collection(&self) -> &[CompositionResourceData] {
-        self.resource_collection.as_slice()
+        self.resource_collection.items.as_slice()
+    }
+    /// Geometry for a descriptor only. The V2 instance delta owns playback.
+    pub fn as_instance_descriptor(mut self) -> Self {
+        self.resource_collection.defer_to_instances = true;
+        self
+    }
+    pub fn requires_instances(&self) -> bool {
+        self.resource_collection.defer_to_instances
     }
     pub fn width(&self) -> f32 {
         self.width

@@ -31,7 +31,10 @@ pub use context_version::ServerContextVersion;
 pub use context_sync::*;
 pub use conversation_read::*;
 pub use db_data_types::{ToUserContextKind, UserContextKind, UserDisplayContext, UserPeersInfos};
+mod playback;
+#[cfg(feature = "transport-reexport")]
 pub use faces_quic_server::prelude::StreamMessageCapsule;
+pub use playback::{AUDIO_CAPABILITY, AUDIO_CAPABILITY_PATH, AUDIO_UPLOAD_PATH};
 
 pub use composition_v2::*;
 pub use compositions::*;

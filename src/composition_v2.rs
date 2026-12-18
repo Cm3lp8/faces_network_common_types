@@ -345,8 +345,19 @@ pub struct FragmentInstanceDataV1 {
     instance_id: [u8; 16],
     resource_id: [u8; 16],
     transform: FragmentTransform2DData,
+    #[serde(default, skip_serializing_if = "crate::playback::Muted::is_default")]
+    muted: crate::playback::Muted,
 }
 
+impl crate::playback::Placement for FragmentInstanceDataV1 {
+    const CAN_DEFER: bool = false;
+    fn muted(&self) -> bool {
+        self.muted.0
+    }
+    fn set_muted(&mut self, value: bool) {
+        self.muted.0 = value;
+    }
+}
 impl FragmentInstanceDataV1 {
     pub fn new(
         instance_id: Uuid,
@@ -357,6 +368,7 @@ impl FragmentInstanceDataV1 {
             instance_id: instance_id.into_bytes(),
             resource_id: resource_id.into_bytes(),
             transform,
+            muted: Default::default(),
         };
         instance.validate()?;
         Ok(instance)
@@ -379,6 +391,13 @@ impl FragmentInstanceDataV1 {
         validate_uuid(instance_id, "instance_id")?;
         validate_uuid(self.resource_id(), "resource_id")?;
         validate_transform(&self.transform, instance_id, false)
+    }
+    pub fn audio_muted(&self) -> bool {
+        self.muted.0
+    }
+    pub fn with_audio_muted(mut self, value: bool) -> Self {
+        self.muted.0 = value;
+        self
     }
 }
 
@@ -619,7 +638,7 @@ pub struct CompositionDataV2 {
     composition_id: [u8; 16],
     author_id: [u8; 16],
     revision: u64,
-    instances: Vec<FragmentInstanceDataV1>,
+    instances: crate::playback::Placements<FragmentInstanceDataV1>,
     collection_graph: CollectionGraphDataV1,
     bounds: CompositionBoundsDataV1,
 }
@@ -638,7 +657,7 @@ impl CompositionDataV2 {
             composition_id: composition_id.into_bytes(),
             author_id: author_id.into_bytes(),
             revision,
-            instances,
+            instances: instances.into(),
             collection_graph,
             bounds,
         };
@@ -663,7 +682,7 @@ impl CompositionDataV2 {
     }
 
     pub fn instances(&self) -> &[FragmentInstanceDataV1] {
-        &self.instances
+        &self.instances.items
     }
 
     pub const fn collection_graph(&self) -> &CollectionGraphDataV1 {
@@ -686,8 +705,8 @@ impl CompositionDataV2 {
         validate_uuid(self.author_id(), "author_id")?;
         self.bounds.validate()?;
 
-        let mut instance_ids = HashSet::with_capacity(self.instances.len());
-        for instance in &self.instances {
+        let mut instance_ids = HashSet::with_capacity(self.instances.items.len());
+        for instance in &self.instances.items {
             instance.validate()?;
             let instance_id = instance.instance_id();
             if !instance_ids.insert(instance_id) {
