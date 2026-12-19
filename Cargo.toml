@@ -13,7 +13,7 @@ server-side = []
 [dependencies]
 serde = {version = "1.0.226", features = ["derive"]}
 serde_json = "1.0.145"
-faces_quic_client = { git = "https://github.com/Cm3lp8/faces-quic-client.git", rev = "1c84436a0215d6d7be669af5df4c19d530ca99a9", optional = true }
+faces_quic_client = { git = "https://github.com/Cm3lp8/faces-quic-client.git", rev = "4ca9290361593eebedca73aeb68fae79d33329f9", optional = true }
 faces_quic_server = { git = "https://github.com/Cm3lp8/faces_http3_server.git", rev = "38d246af9fe8236032b001dad5d462804646d84e", optional = true }
 uuid = {version = "1.18.1", features = ["v4", "v7", "serde"]}
 chrono = {version="0.4.42", features=["serde"]}
