@@ -13,6 +13,7 @@ pub mod faces_network_errors;
 pub mod fcm_token_types;
 pub mod friendships_types;
 pub mod invitation;
+pub mod motion;
 pub mod notifications_types;
 pub mod refresh_cred;
 pub mod remote_resource_deletion;

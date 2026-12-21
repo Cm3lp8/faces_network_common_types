@@ -1061,6 +1061,60 @@ mod tests {
     }
 
     #[test]
+    fn motion_checks_time_groups_and_instance_identity_before_publication() {
+        use crate::motion::Extension;
+        use serde_json::json;
+        let scene = sample_v2();
+        let data = json!({"version":1,"bindings":[{
+            "target":{"collection":id(20)},
+            "effect":{"mode":{"children":{"stagger_us":10}},"preset":null,"tree":{"series":[
+                {"clip":{"duration_us":25,"translation":[],"rotation":[],"scale":[
+                    {"us":0,"value":[1,1],"curve":{"elastic_out":{"amplitude":1,"retention":0.9999999999999999}}},
+                    {"us":25,"value":[1.1,1.1],"curve":"linear"}
+                ]}}
+            ]}}
+        }]});
+        let validate = |v: &serde_json::Value| {
+            Extension {
+                document_revision: 7,
+                edit_revision: 5,
+                recipe: serde_json::to_vec(v).unwrap(),
+            }
+            .validate(&scene)
+        };
+        validate(&data).unwrap();
+        for (path, value) in [
+            ("/version", json!(2)),
+            ("/bindings/0/target", json!({"fragment":id(100)})),
+            ("/bindings/0/target", json!({"collection":id(11)})),
+            (
+                "/bindings/0/effect/mode/children/stagger_us",
+                json!(600000000),
+            ),
+            ("/bindings/0/effect/tree/series/0/clip/scale/1/us", json!(0)),
+            (
+                "/bindings/0/effect/tree/series/0/clip/scale/1/value/0",
+                json!(1.2),
+            ),
+            (
+                "/bindings/0/effect/tree/series/0/clip/scale/0/curve/elastic_out/retention",
+                json!(1),
+            ),
+            ("/bindings/0/effect/tree/series", json!([])),
+        ] {
+            let mut bad = data.clone();
+            *bad.pointer_mut(path).unwrap() = value;
+            assert!(validate(&bad).is_err(), "{path}");
+        }
+        let mut single = data;
+        single["bindings"][0]["effect"]["mode"] = json!("group");
+        for (i, present) in [(10, true), (11, true), (100, false)] {
+            single["bindings"][0]["target"] = json!({"fragment":id(i)});
+            assert_eq!(validate(&single).is_ok(), present);
+        }
+    }
+
+    #[test]
     fn bounds_reject_finite_endpoints_with_overflowing_extents() {
         for (min_x, max_x, min_y, max_y) in [
             (-f32::MAX, f32::MAX, 0.0, 1.0),
