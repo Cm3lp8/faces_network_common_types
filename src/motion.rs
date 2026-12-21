@@ -143,3 +143,49 @@ fn array<const N: usize>(input: &mut &[u8]) -> Result<[u8; N]> {
 
 #[cfg(test)]
 mod tests;
+
+/// Bound the graph separately from the opaque extension. The conversation
+/// remains the authenticated context of the pending composition.
+pub fn encode_direct(
+    graph: &crate::CompositionDataV2,
+    motion: Option<&Extension>,
+) -> Result<Vec<u8>> {
+    graph.validate().map_err(|_| "invalid direct composition")?;
+    let mut rows = Extensions::new();
+    if let Some(ext) = motion {
+        ext.validate(graph)?;
+        rows.insert(graph.composition_id(), ext.clone());
+    }
+    let base = bincode::encode_to_vec(graph, bincode::config::standard())
+        .map_err(|_| "direct encoding failed")?;
+    Channel::Direct.encode(&base, &rows)
+}
+
+pub fn decode_direct(input: &[u8]) -> Result<(crate::CompositionDataV2, Option<Extension>)> {
+    let (base, rows) = Channel::Direct.decode(input)?;
+    let (graph, read): (crate::CompositionDataV2, _) = bincode::decode_from_slice(
+        base,
+        bincode::config::standard().with_limit::<MANIFEST_LIMIT>(),
+    )
+    .map_err(|_| "invalid direct body")?;
+    if read != base.len() {
+        return Err("trailing direct bytes");
+    }
+    graph.validate().map_err(|_| "invalid direct composition")?;
+    let ext = checked_extension(&graph, rows)?;
+    Ok((graph, ext))
+}
+
+pub fn checked_extension(
+    graph: &crate::CompositionDataV2,
+    mut rows: Extensions,
+) -> Result<Option<Extension>> {
+    let ext = rows.remove(&graph.composition_id());
+    if !rows.is_empty() {
+        return Err("foreign motion binding");
+    }
+    if let Some(e) = &ext {
+        e.validate(graph)?;
+    }
+    Ok(ext)
+}
